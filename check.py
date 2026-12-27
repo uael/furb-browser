@@ -58,6 +58,11 @@ def gone(w):
   got = w.go("q = await browser('localhost:%d')\nq.id == p.id\nawait p.read()" % shop.server_port)
   assert "True" in got and "that page is gone" in got, got
 
+def lacks(w):
+  """With the kit mcp off a step says which kit to turn on"""
+  got = w.go("del kits['mcp']\nawait browser()")
+  assert "await install('uael/furb-mcp')" in got, got
+
 def his(w):
   """In the Chrome of the person an agent reads the tab that he has open. What it opens there has half a minute to come, and leaves that tab alone"""
   at = begins(w) / ("Library/Application Support/Google/Chrome" if sys.platform == "darwin" else ".config/google-chrome")  # where each program looks for his
@@ -88,7 +93,7 @@ def knows(w):
     got.set_result("1: a (http://a) [selected]\n[image/png: /tmp/a.png]")
     return got
   async def view_image(path): pass
-  own = {"re": re, "asyncio": asyncio, "span": lambda *_: None, "say": print, "shorten": str, "Refused": RuntimeError, "me": types.SimpleNamespace(name="a", cwd="."), "kits": {"images": {"view_image": view_image}}, "call": call, "folder": "/kits/browser"}
+  own = {"re": re, "asyncio": asyncio, "span": lambda *_: None, "say": print, "shorten": str, "Refused": RuntimeError, "me": types.SimpleNamespace(name="a", cwd="."), "kits": {"images": {"view_image": view_image}, "mcp": {"folder": "/kits/mcp"}}, "call": call, "folder": "/kits/browser"}
   exec((w.kits["browser"] / "agent.py").read_text(), own)
   async def each():
     for mine in False, True:
@@ -109,5 +114,6 @@ prove(f"{here} {mcp} kits/images", {
   runs: ("json.loads(value[1]) if value else", ""),
   looks: ('return await kits["images"]["view_image"](path[1])', "return path[1]"),
   gone: ('"process": p.process}', '"process": None}'),
+  lacks: ('if "mcp" not in kits', "if None"),
   his: [('["--autoConnect", "--backgroundNewPages"] if p.mine', '["--autoConnect", "--backgroundNewPages"] if None'), ('"timeout": _OPENS, ', "")],
 })

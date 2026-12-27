@@ -4,7 +4,7 @@ The kit web reads a page for its words. This one is for a page that must run: to
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| Who drives Chrome | `chrome-devtools-mcp` of its makers, at one version, by `mcp.py` of the kit mcp, which holds it for all sessions. It needs that kit beside it and not on | 88. A client of the protocol of Chrome of our own (45): the tree of a page with its uids, the waits and the dialogs are thousands of lines there. A line in the servers of the person (55): an agent then learns forty tools by a call, and knows no page |
+| Who drives Chrome | `chrome-devtools-mcp` of its makers, at one version, by `mcp.py` of the kit mcp, which holds it for all sessions. It needs that kit on, since only its own `folder` says where a session has it | 88. A client of the protocol of Chrome of our own (45): the tree of a page with its uids, the waits and the dialogs are thousands of lines there. A line in the servers of the person (55): an agent then learns forty tools by a call, and knows no page |
 | What an agent holds | A page, with one verb for each thing that a person does there, and `do()` for each other tool | 86. The tools as they are (50): each call says the number of the page again |
 | What a step gives | The page as it stands after it, and the agent reads what `show` picks | 85. A second call for it (45): one more reply |
 | Whose browser | One with nothing in it, unless `mine=True` says that of the person | 92. His by default (10): his tabs, his mail and his sign-ins for each try |
