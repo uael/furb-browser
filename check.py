@@ -16,12 +16,12 @@ class Shop(http.server.BaseHTTPRequestHandler):
     self.end_headers()
     self.wfile.write(FORM)
 
-def begins(w):
+def begins(w, flag="--chromeArg=--no-sandbox"):
   """A home of this play alone, for each browser that begins in it."""
   w.most = 60  # so many seconds a command has, since npx and a browser begin inside one
   atexit.register(subprocess.run, ["pkill", "-f", str(w.folder)])
   (npx := w.folder / "bin/npx").parent.mkdir()
-  npx.write_text(f"#!/bin/sh\ncase \"$*\" in *--isolated*) set -- \"$@\" --chromeArg=--no-sandbox;; esac\nPATH='{os.environ['PATH']}' exec npx \"$@\"\n")  # macOS lets no sandbox begin another one, and this runs behind the door of furb
+  npx.write_text(f"#!/bin/sh\ncase \"$*\" in *--isolated*) set -- \"$@\" {flag};; esac\nPATH='{os.environ['PATH']}' exec npx \"$@\"\n")  # macOS lets no sandbox begin another one, and this runs behind the door of furb
   npx.chmod(0o755)
   w.env |= {"HOME": tempfile.mkdtemp(dir=w.folder), "npm_config_cache": os.path.expanduser("~/.npm"), "PATH": f"{npx.parent}:{os.environ['PATH']}"}
   return pathlib.Path(w.env["HOME"])
@@ -45,10 +45,12 @@ def runs(w):
   assert "\n2" in got, got
 
 def looks(w):
-  """An agent sees the page as a person does"""
+  """An agent sees the page as a person does, and as a phone shows it by the words that it reads of do()"""
   opens(w)
   got = w.go("await p.look()")
   assert "[image " in got and "1280x900" in got, got
+  got = w.go("await eval(re.search(r'p\\.do\\(\"emulate\".*?\\)', type(p).do.__doc__)[0])\nprint('wide', await p.run('() => screen.width'), 'touch', await p.run('() => navigator.maxTouchPoints > 0'))")
+  assert "wide 390 touch True" in got, got
 
 def gone(w):
   """A page of a browser that ended is told as gone, and its number reaches no page of the next one"""
@@ -59,16 +61,26 @@ def gone(w):
   assert "True" in got and "that page is gone" in got, got
 
 def lacks(w):
-  """With the kit mcp off a step says which kit to turn on"""
-  got = w.go("del kits['mcp']\nawait browser()")
+  """With no kit mcp the person is asked for it, and where he cannot be a step says which one it is"""
+  got = w.go("async def no(name): raise Refused('not here')\nkits['browser']['kit'] = no\ndel kits['mcp']\nawait browser()")
   assert "await install('uael/furb-mcp')" in got, got
+  got = w.go("async def asks(what): print('He is asked' + ' for', what)\nkits['store'] = {'install': asks}\nawait browser()")
+  assert "He is asked for uael/furb-mcp" in got, got
+  got = w.go("async def comes(name): print('It is' + ' turned on:', name)\nkits['browser']['kit'] = comes\nawait browser()")
+  assert "It is turned on: mcp" in got and "He is asked" not in got, got
+
+def crashes(w):
+  """A Chrome that ends as it begins is told as that, and not as a page that nobody used. Behind the door of furb it does so with no flag"""
+  begins(w, "")
+  got = w.go(f"await browser('localhost:{shop.server_port}')")
+  assert "Chrome does not start here" in got, got
 
 def his(w):
   """In the Chrome of the person an agent reads the tab that he has open. What it opens there has half a minute to come, and leaves that tab alone"""
   at = begins(w) / ("Library/Application Support/Google/Chrome" if sys.platform == "darwin" else ".config/google-chrome")  # where each program looks for his
   with subprocess.Popen([CHROME, "--headless=new", "--no-sandbox", "--no-first-run", "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", f"--user-data-dir={at}", "--remote-debugging-port=0", f"http://localhost:{shop.server_port}/his"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as run:
     while not (at / "DevToolsActivePort").exists(): time.sleep(0.1)
-    got = w.go(f"q = await browser('localhost:{shop.server_port}/its', mine=True)\nawait q.close()\nlisted = await browser(mine=True)\np = await browser(re.search(r'(?m)^(\\d+): .*/his', listed)[1], mine=True)\nawait p.read()")
+    got = w.go(f"q = await browser('localhost:{shop.server_port}/its', his=True)\nawait q.close()\nlisted = await browser(his=True)\np = await browser(re.search(r'(?m)^(\\d+): .*/his', listed)[1], his=True)\nawait p.read()")
     run.kill()
   assert "button \"Send\"" in got and "/his" in got and "/its" not in got.split("listed =")[-1], got
 
@@ -96,9 +108,9 @@ def knows(w):
   own = {"re": re, "asyncio": asyncio, "span": lambda *_: None, "say": print, "shorten": str, "Refused": RuntimeError, "me": types.SimpleNamespace(name="a", cwd="."), "kits": {"images": {"view_image": view_image}, "mcp": {"folder": "/kits/mcp"}}, "call": call, "folder": "/kits/browser"}
   exec((w.kits["browser"] / "agent.py").read_text(), own)
   async def each():
-    for mine in False, True:
-      await own["browser"](mine=mine)
-      p = await own["browser"]("a.b", mine)
+    for his in False, True:
+      await own["browser"](his=his)
+      p = await own["browser"]("a.b", his)
       for one in p.read(), p.click("1"), p.fill("1", "a"), p.press("Enter"), p.wait("a"), p.go(), p.go("a.b"), p.run("() => 1", "1"), p.look("1"), p.look(full=True), p.console(), p.close(): await one
   with concurrent.futures.ThreadPoolExecutor(1) as side: side.submit(asyncio.run, each()).result()  # the kit under play has a loop in this thread
   for args, tool, words in said:
@@ -112,8 +124,9 @@ prove(f"{here} {mcp} kits/images", {
   knows: ('"isolatedContext": me.name', '"isolated": me.name'),
   fills: ("uid=uid, includeSnapshot=True", "uid=uid"),
   runs: ("json.loads(value[1]) if value else", ""),
-  looks: ('return await kits["images"]["view_image"](path[1])', "return path[1]"),
+  looks: [('await kits["images"]["view_image"](path[1])', "pass"), ('viewport="390x844x3,mobile,touch"', 'viewport="500x844x1"')],
   gone: ('"process": p.process}', '"process": None}'),
-  lacks: ('if "mcp" not in kits', "if None"),
-  his: [('["--autoConnect", "--backgroundNewPages"] if p.mine', '["--autoConnect", "--backgroundNewPages"] if None'), ('"timeout": _OPENS, ', "")],
+  lacks: [('if "mcp" not in kits: raise', "if None: raise"), ('await kits["store"]["install"]("uael/furb-mcp")', "pass"), ('try: await kit("mcp")', "try: raise Refused()")],
+  crashes: ('if tool == "new_page"', "if None"),
+  his: [('["--autoConnect", "--backgroundNewPages"] if p.his', '["--autoConnect", "--backgroundNewPages"] if None'), ('"timeout": _OPENS, ', "")],
 })
