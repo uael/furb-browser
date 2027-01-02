@@ -2,6 +2,8 @@
 
 Gives your agents a real browser. They open a page, read, click and fill it, and look at it. It needs Google Chrome and Node.
 
+<img src="window.webp" width="760" alt="The agent opened the cart at the size of a phone. Its picture stands below the answer.">
+
 It's a kit for [furb](https://github.com/uael/furb). In a session, type:
 
 ```
